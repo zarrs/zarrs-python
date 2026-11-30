@@ -121,6 +121,8 @@ class TestStrictMode:
 
         # Integer indexing should work
         assert arr[5, 5] == data[5, 5]
+        # Dropping a leading axis across multiple chunks (#208)
+        assert np.array_equal(arr[5], data[5])
 
         # Contiguous array indexing should work
         indices = np.array([1, 2, 3])
