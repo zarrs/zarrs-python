@@ -1,6 +1,6 @@
 [build-system]
 build-backend = "maturin"
-requires = [ "maturin>=1.5,<2" ]
+requires = [ "maturin>=1.9.4,<2" ]
 
 [project]
 name = "zarrs"
@@ -52,7 +52,6 @@ doc = [ "myst-parser", "sphinx>=7.4.6" ]
 [tool.maturin]
 module-name = "zarrs._internal"
 python-source = "python"
-features = [ "pyo3/extension-module" ]
 
 [tool.ruff]
 src = [ "src", "tests" ]
