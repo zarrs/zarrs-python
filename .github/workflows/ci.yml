@@ -14,6 +14,10 @@ env:
   CARGO_TERM_COLOR: always
   PYTEST_ADDOPTS: '--color=yes'
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build_and_test:
     name: build and test (${{ matrix.os }})
@@ -24,25 +28,24 @@ jobs:
         rust_toolchain: ["stable"]  # "nightly"
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5.1.0
 
-      # Rust in GH runner images can lag behind stable releases + act does not include Rust
+      # Rust in GH runner images can lag behind stable releases
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: ${{ matrix.rust_toolchain }}
-          components: rustfmt
+        run: |
+          rustup toolchain install ${{ matrix.rust_toolchain }} -c rustfmt
+          rustup default ${{ matrix.rust_toolchain }}
 
       - name: Install rust-cache
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@v2.9.3
 
       - name: Install Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v6.3.0
         with:
           python-version: "3.x"
 
       - name: Install UV
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@v6.8.0
         with:
           version: "0.7.19"
           enable-cache: true

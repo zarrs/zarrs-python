@@ -11,6 +11,10 @@ on:
 env:
   CARGO_TERM_COLOR: always
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   build:
     name: build on ${{ matrix.os }} (${{ matrix.target }}${{ matrix.os == 'linux' && format(' - {0}', matrix.manylinux == 'auto' && 'manylinux' || matrix.manylinux) || '' }})
@@ -39,13 +43,13 @@ jobs:
             target: aarch64
     runs-on: ${{ (matrix.os == 'linux' && 'ubuntu') || matrix.os }}-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v5.1.0
+      - uses: actions/setup-python@v6.3.0
         with:
           python-version: '3.13'
           architecture: ${{ matrix.python-architecture || 'x64' }}
       - run: pipx install twine abi3audit
-      - uses: PyO3/maturin-action@v1
+      - uses: PyO3/maturin-action@v1.51.0
         with:
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux }}
@@ -65,7 +69,7 @@ jobs:
       - run: ${{ (matrix.os == 'windows' && 'dir') || 'ls -lh' }} dist/
       - run: twine check --strict dist/*
       - run: abi3audit dist/*.whl
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4.6.2
         with:
           name: pypi-files-${{ matrix.os }}-${{ matrix.target }}-${{ matrix.manylinux }}
           path: dist
@@ -75,18 +79,16 @@ jobs:
     # keep condition in sync with `build` job
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v5.1.0
+      - uses: actions/setup-python@v6.3.0
         with:
           python-version: '3.13'
-      - uses: PyO3/maturin-action@v1
+      - uses: PyO3/maturin-action@v1.51.0
         with:
-          # https://github.com/PyO3/maturin/issues/2336#issuecomment-2507418846
-          maturin-version: 1.7.4
           command: sdist
           args: --out dist
           rust-toolchain: stable
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4.6.2
         with:
           name: pypi-files-sdist
           path: dist
@@ -97,10 +99,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # https://github.com/re-actors/alls-green#why
-      - uses: re-actors/alls-green@release/v1
+      - uses: re-actors/alls-green@v1.3.0
         with:
           jobs: ${{ toJSON(needs) }}
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v5.0.0
         with:
           pattern: pypi-files-*
           merge-multiple: true
@@ -117,11 +119,11 @@ jobs:
       is_prerelease: ${{ steps.version.outputs.is_prerelease }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v5.1.0
+      - uses: actions/setup-python@v6.3.0
         with:
           python-version: '3.13'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4.3.0
         with:
           name: pypi-files-linux-x86_64-2_28
           path: dist/
@@ -140,17 +142,17 @@ jobs:
       contents: write # to create a github release
       id-token: write # to authenticate as Trusted Publisher to pypi.org
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4.3.0
         with:
           pattern: pypi-files-*
           merge-multiple: true
           path: dist/
       - name: "Publishing version ${{ needs.version.outputs.version }}"
-        uses: pypa/gh-action-pypi-publish@release/v1
+        uses: pypa/gh-action-pypi-publish@v1.14.3
         with:
           packages-dir: dist/
           verbose: true
-      - uses: ncipollo/release-action@v1
+      - uses: ncipollo/release-action@v1.21.0
         with:
           name: ${{ needs.version.outputs.version }}
           prerelease: ${{ needs.version.outputs.is_prerelease }}
