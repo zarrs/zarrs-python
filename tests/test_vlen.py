@@ -38,7 +38,11 @@ if hasattr(np.dtypes, "StringDType"):
     "ignore::zarr.core.dtype.common.UnstableSpecificationWarning"
 )
 @pytest.mark.parametrize("store", ["memory", "local"], indirect=["store"])
-@pytest.mark.parametrize("dtype", numpy_str_dtypes)
+@pytest.mark.parametrize(
+    "dtype",
+    numpy_str_dtypes,
+    ids=lambda d: f"type:{d.__name__}" if isinstance(d, type) else None,
+)
 @pytest.mark.parametrize("as_object_array", [False, True])
 @pytest.mark.parametrize("compressor", [None, ZstdCodec()])
 def test_vlen_string(
