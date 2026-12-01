@@ -171,6 +171,7 @@ def make_chunk_info_for_rust_with_indices(
         _,
     ) in batch_info:
         write_empty_chunks = chunk_spec.config.write_empty_chunks
+        chunk_drop_axes = drop_axes  # per chunk: axes detected below must not leak into the next chunk
         # Convert the selector tuples to ones that only have slices i.e., `i: int` replaced by slice(i, i+1)
         out_selection_as_slices = selector_tuple_to_slice_selection(out_selection)
         chunk_selection_as_slices = selector_tuple_to_slice_selection(chunk_selection)
@@ -181,10 +182,10 @@ def make_chunk_info_for_rust_with_indices(
             tuple(chunk_selection_as_slices),
             chunk_spec.shape,
             pad=True,
-            drop_axes=drop_axes,
+            drop_axes=chunk_drop_axes,
         )
         shape_chunk_selection = get_shape_for_selector(
-            chunk_selection, chunk_spec.shape, pad=True, drop_axes=drop_axes
+            chunk_selection, chunk_spec.shape, pad=True, drop_axes=chunk_drop_axes
         )
         if (chunk_size := prod_op(shape_chunk_selection)) != prod_op(
             shape_chunk_selection_slices
@@ -210,11 +211,11 @@ def make_chunk_info_for_rust_with_indices(
         ):
             # Detect if this dimension has been dropped on the io_array i.e., shape_chunk_selection has been exhausted so there is an extra 1-sized dimension at the end or has a mismatch with the "full" chunk shape `shape_chunk_selection_slices`.
             if shape_chunk_from_slices == 1 != scs_current:
-                drop_axes += (idx_shape,)
+                chunk_drop_axes += (idx_shape,)
             else:
                 scs_current = next(scs_iter, None)
-        if drop_axes:
-            for axis in drop_axes:
+        if chunk_drop_axes:
+            for axis in chunk_drop_axes:
                 io_array_shape.insert(axis, 1)
                 out_selection_expanded.insert(axis, slice(0, 1))
         chunk_info_with_indices.append(
