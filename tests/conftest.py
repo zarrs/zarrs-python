@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from importlib.util import find_spec
 from typing import TYPE_CHECKING, Literal
 
 import numpy as np
@@ -118,3 +119,5 @@ def pytest_collection_modifyitems(
                 reason="This test fails with the zarr-python default codec pipeline."
             )
             item.add_marker(xfail_marker)
+        if "gpu" in item.keywords and find_spec("cupy") is None:
+            item.add_marker(pytest.mark.skip(reason="CuPy is not installed"))
