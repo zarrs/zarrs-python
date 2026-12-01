@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from importlib.util import find_spec
 from typing import TYPE_CHECKING, Literal
 
 import numpy as np
@@ -55,8 +56,7 @@ async def store(request: pytest.FixtureRequest, tmp_path: Path) -> Store:
 def array_fixture(request: pytest.FixtureRequest) -> npt.NDArray[Any]:
     array_request: ArrayRequest = request.param
     return (
-        np
-        .arange(np.prod(array_request.shape))
+        np.arange(np.prod(array_request.shape))
         .reshape(array_request.shape, order=array_request.order)
         .astype(array_request.dtype)
     )
@@ -118,3 +118,5 @@ def pytest_collection_modifyitems(
                 reason="This test fails with the zarr-python default codec pipeline."
             )
             item.add_marker(xfail_marker)
+        if "gpu" in item.keywords and find_spec("cupy") is None:
+            item.add_marker(pytest.mark.skip(reason="CuPy is not installed"))

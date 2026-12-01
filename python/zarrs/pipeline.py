@@ -41,6 +41,15 @@ class UnsupportedMetadataError(Exception):
     pass
 
 
+class UnsupportedBufferError(Exception):
+    """The buffer is not in host memory (e.g. a CuPy array)."""
+
+
+def _raise_error_on_non_host_buffer(buf: NDBuffer) -> None:
+    if not isinstance(buf.as_ndarray_like(), np.ndarray):
+        raise UnsupportedBufferError()
+
+
 def get_codec_pipeline_impl(
     metadata: ArrayMetadata, store: Store, *, strict: bool
 ) -> CodecPipelineImpl | None:
@@ -175,18 +184,19 @@ class ZarrsCodecPipeline(CodecPipeline):
         out: NDBuffer,  # type: ignore
         drop_axes: tuple[int, ...] = (),  # FIXME: unused
     ) -> None:
-        # FIXME: Error if array is not in host memory
         if not out.dtype.isnative:
             raise RuntimeError("Non-native byte order not supported")
         try:
             if self.impl is None:
                 raise UnsupportedMetadataError()
+            _raise_error_on_non_host_buffer(out)
             self._raise_error_on_unsupported_batch_dtype(batch_info)
             chunks_desc = make_chunk_info_for_rust_with_indices(
                 batch_info, drop_axes, out.shape
             )
         except (
             UnsupportedMetadataError,
+            UnsupportedBufferError,
             DiscontiguousArrayError,
             UnsupportedVIndexingError,
             UnsupportedDataTypeError,
@@ -216,12 +226,14 @@ class ZarrsCodecPipeline(CodecPipeline):
         try:
             if self.impl is None:
                 raise UnsupportedMetadataError()
+            _raise_error_on_non_host_buffer(value)
             self._raise_error_on_unsupported_batch_dtype(batch_info)
             chunks_desc = make_chunk_info_for_rust_with_indices(
                 batch_info, drop_axes, value.shape
             )
         except (
             UnsupportedMetadataError,
+            UnsupportedBufferError,
             DiscontiguousArrayError,
             UnsupportedVIndexingError,
             UnsupportedDataTypeError,
@@ -232,7 +244,6 @@ class ZarrsCodecPipeline(CodecPipeline):
             await self.python_impl.write(batch_info, value, drop_axes)
             return None
         else:
-            # FIXME: Error if array is not in host memory
             value_np: NDArrayLike | np.ndarray = value.as_ndarray_like()
             if not value_np.dtype.isnative:
                 value_np = np.ascontiguousarray(
