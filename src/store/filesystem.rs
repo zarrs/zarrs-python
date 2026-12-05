@@ -3,7 +3,9 @@ use std::sync::Arc;
 use pyo3::{PyErr, exceptions::PyRuntimeError};
 use zarrs::{
     filesystem::{FilesystemStore, FilesystemStoreOptions},
-    storage::ReadableWritableListableStorage,
+    storage::{
+        ReadableWritableListableStorage, storage_adapter::atomic_write::AtomicWriteStorageAdapter,
+    },
 };
 
 use crate::utils::PyErrExt;
@@ -39,6 +41,6 @@ impl TryInto<ReadableWritableListableStorage> for &FilesystemStoreConfig {
             FilesystemStore::new_with_options(self.root.clone(), self.opts.clone())
                 .map_py_err::<PyRuntimeError>()?,
         );
-        Ok(store)
+        Ok(Arc::new(AtomicWriteStorageAdapter::new(store)))
     }
 }
