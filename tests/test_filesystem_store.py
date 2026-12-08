@@ -27,13 +27,11 @@ def test_filesystem_write_preserves_value_after_interruption(
 ) -> None:
     path = tmp_path / "array"
     values = np.arange(4, dtype=np.int32)
-    with zarr.config.set(
-        {
-            "codec_pipeline.strict": True,
-            "codec_pipeline.atomic_writes": True,
-            "codec_pipeline.direct_io": direct_io,
-        }
-    ):
+    with zarr.config.set({
+        "codec_pipeline.strict": True,
+        "codec_pipeline.atomic_writes": True,
+        "codec_pipeline.direct_io": direct_io,
+    }):
         array = zarr.create_array(
             path,
             shape=(4,),
