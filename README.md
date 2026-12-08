@@ -54,6 +54,9 @@ The `ZarrsCodecPipeline` specific options are:
   - The cache is per `Array` object, not per process, so compare `file_handle_cache_size` times the number of open arrays against `ulimit -n`. See [here](https://docs.rs/zarrs_filesystem/latest/zarrs_filesystem/struct.FilesystemStoreOptions.html#method.file_handle_cache_size) for more info.
 - `codec_pipeline.direct_io`: enable `O_DIRECT` read/write, needs support from the operating system (currently only Linux) and file system.
   - Defaults to `False`.
+- `codec_pipeline.atomic_writes`: write each filesystem chunk or shard to a sibling `.tmp` key before renaming it over the destination.
+  - Defaults to `False`. Partial writes can require rewriting the entire chunk or shard.
+  - An interrupted write can leave the temporary key in place. Once the writer has stopped, remove that key before retrying. Writers to the same key require coordination.
 - `codec_pipeline.strict`: raise exceptions for unsupported operations instead of falling back to the default codec pipeline of `zarr-python`.
   - Defaults to `False`.
 
@@ -69,6 +72,7 @@ zarr.config.set({
         "chunk_concurrent_minimum": 4,
         "file_handle_cache_size": 0,
         "direct_io": False,
+        "atomic_writes": False,
         "strict": False,
     },
 })

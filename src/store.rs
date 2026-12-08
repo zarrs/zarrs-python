@@ -89,6 +89,12 @@ impl<'py> FromPyObject<'_, 'py> for StoreConfig {
 }
 
 impl StoreConfig {
+    pub fn atomic_writes(&mut self, flag: bool) {
+        if let StoreKind::Filesystem(config) = &mut self.kind {
+            config.atomic_writes = flag;
+        }
+    }
+
     pub fn direct_io(&mut self, flag: bool) {
         match &mut self.kind {
             StoreKind::Filesystem(config) => config.direct_io(flag),
