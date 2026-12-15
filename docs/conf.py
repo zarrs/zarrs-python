@@ -3,33 +3,36 @@
 # For the full list of built-in configuration values, see the documentation:
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 
-import tomllib
-from pathlib import Path
+from importlib.metadata import distribution
 
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
-# Read metadata from source instead of the installed package, so the docs build doesn’t need to compile Rust
-_root = Path(__file__).parent.parent
-_project = tomllib.loads((_root / "pyproject.toml").read_text())["project"]
-_cargo = tomllib.loads((_root / "Cargo.toml").read_text())["package"]
-
-project = _project["name"]
-author = ", ".join(a["name"] for a in _project["authors"])
-copyright = f"2024, {author}"
-release = _cargo["version"]
+_dist = distribution("zarrs")
+project = _dist.name
+copyright = f"2024, {_dist.metadata['Author']}"
+author = _dist.metadata["Author"]
+release = _dist.version
 
 # -- General configuration ---------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#general-configuration
 
 extensions = [
     "myst_parser",
+    "sphinx.ext.autodoc",
+    "sphinx.ext.intersphinx",
     "sphinx.ext.autosummary",
 ]
 source_suffix = [".rst", ".md"]
 
 templates_path = ["_templates"]
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
+
+nitpicky = True
+intersphinx_mapping = {
+    "python": ("https://docs.python.org/3", None),
+    "zarr": ("https://zarr.readthedocs.io/en/stable", None),
+}
 
 
 # -- Options for HTML output -------------------------------------------------
