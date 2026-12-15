@@ -27,11 +27,17 @@ def get_max_threads() -> int:
 
 
 class DiscontiguousArrayError(Exception):
-    pass
+    """A selection is not contiguous (e.g. a step size > 1), so the Rust pipeline can’t handle it.
+
+    Only raised with ``codec_pipeline.strict``, otherwise zarrs falls back to the Python pipeline.
+    """
 
 
 class UnsupportedVIndexingError(Exception):
-    pass
+    """A vectorized (fancy) indexing selection can’t be expressed as slices for the Rust pipeline.
+
+    Only raised with ``codec_pipeline.strict``, otherwise zarrs falls back to the Python pipeline.
+    """
 
 
 class FillValueNoneError(Exception):

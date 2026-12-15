@@ -1,6 +1,6 @@
 venv:
     uv venv --allow-existing
-    maturin develop --uv -G test
+    maturin develop --uv -G test,doc
 
 test-rs:
     cargo test --all-targets
@@ -10,5 +10,5 @@ test-py: venv
 
 test: test-rs test-py
 
-docs:
-    uv run --only-group doc sphinx-build -M html docs docs/_build -W
+docs: venv
+    uv run --no-sync sphinx-build -M html docs docs/_build -W

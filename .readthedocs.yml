@@ -1,8 +1,11 @@
 version: 2
 build:
   os: ubuntu-24.04
+  apt_packages:
+    - clang
   tools:
     python: "3.12"
+    rust: "latest"
   jobs:
     pre_create_environment:
       - asdf plugin add uv
@@ -11,8 +14,8 @@ build:
     create_environment:
       - uv venv "${READTHEDOCS_VIRTUALENV_PATH}"
     install:
-      # the docs only need the package's metadata (see docs/conf.py), so skip compiling it
-      - UV_PROJECT_ENVIRONMENT="${READTHEDOCS_VIRTUALENV_PATH}" uv sync --group doc --no-install-project
+      # autodoc needs the package; a dev build skips the release profile’s slow LTO
+      - UV_PROJECT_ENVIRONMENT="${READTHEDOCS_VIRTUALENV_PATH}" MATURIN_PEP517_ARGS="--profile dev" uv sync --group doc
 
 sphinx:
   configuration: docs/conf.py
