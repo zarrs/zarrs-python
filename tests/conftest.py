@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING, Literal
 import numpy as np
 import numpy.typing as npt
 import pytest
+from packaging.version import Version
+from zarr import __version__ as zarr_version
 from zarr import config
 from zarr.storage import FsspecStore, LocalStore, MemoryStore, ZipStore
 
@@ -65,40 +67,28 @@ def array_fixture(request: pytest.FixtureRequest) -> npt.NDArray[Any]:
 
 # tests that also fail with zarr-python's default codec pipeline
 zarr_python_default_codec_pipeline_failures = [
-    # ellipsis weirdness, need to report, v3
-    "test_roundtrip[oindex-2d-contiguous_in_chunk_array-ellipsis-v3]",
-    "test_roundtrip[oindex-2d-discontinuous_in_chunk_array-ellipsis-v3]",
+    # vindex with ellipsis, v3
     "test_roundtrip[vindex-2d-contiguous_in_chunk_array-ellipsis-v3]",
     "test_roundtrip[vindex-2d-discontinuous_in_chunk_array-ellipsis-v3]",
-    "test_roundtrip[oindex-2d-across_chunks_indices_array-ellipsis-v3]",
     "test_roundtrip[vindex-2d-ellipsis-across_chunks_indices_array-v3]",
     "test_roundtrip[vindex-2d-across_chunks_indices_array-ellipsis-v3]",
     "test_roundtrip[vindex-2d-ellipsis-contiguous_in_chunk_array-v3]",
     "test_roundtrip[vindex-2d-ellipsis-discontinuous_in_chunk_array-v3]",
-    "test_roundtrip_read_only_zarrs[oindex-2d-contiguous_in_chunk_array-ellipsis-v3]",
-    "test_roundtrip_read_only_zarrs[oindex-2d-discontinuous_in_chunk_array-ellipsis-v3]",
     "test_roundtrip_read_only_zarrs[vindex-2d-contiguous_in_chunk_array-ellipsis-v3]",
     "test_roundtrip_read_only_zarrs[vindex-2d-discontinuous_in_chunk_array-ellipsis-v3]",
-    "test_roundtrip_read_only_zarrs[oindex-2d-across_chunks_indices_array-ellipsis-v3]",
     "test_roundtrip_read_only_zarrs[vindex-2d-ellipsis-across_chunks_indices_array-v3]",
     "test_roundtrip_read_only_zarrs[vindex-2d-across_chunks_indices_array-ellipsis-v3]",
     "test_roundtrip_read_only_zarrs[vindex-2d-ellipsis-contiguous_in_chunk_array-v3]",
     "test_roundtrip_read_only_zarrs[vindex-2d-ellipsis-discontinuous_in_chunk_array-v3]",
     # v2
-    "test_roundtrip[oindex-2d-contiguous_in_chunk_array-ellipsis-v2]",
-    "test_roundtrip[oindex-2d-discontinuous_in_chunk_array-ellipsis-v2]",
     "test_roundtrip[vindex-2d-contiguous_in_chunk_array-ellipsis-v2]",
     "test_roundtrip[vindex-2d-discontinuous_in_chunk_array-ellipsis-v2]",
-    "test_roundtrip[oindex-2d-across_chunks_indices_array-ellipsis-v2]",
     "test_roundtrip[vindex-2d-ellipsis-across_chunks_indices_array-v2]",
     "test_roundtrip[vindex-2d-across_chunks_indices_array-ellipsis-v2]",
     "test_roundtrip[vindex-2d-ellipsis-contiguous_in_chunk_array-v2]",
     "test_roundtrip[vindex-2d-ellipsis-discontinuous_in_chunk_array-v2]",
-    "test_roundtrip_read_only_zarrs[oindex-2d-contiguous_in_chunk_array-ellipsis-v2]",
-    "test_roundtrip_read_only_zarrs[oindex-2d-discontinuous_in_chunk_array-ellipsis-v2]",
     "test_roundtrip_read_only_zarrs[vindex-2d-contiguous_in_chunk_array-ellipsis-v2]",
     "test_roundtrip_read_only_zarrs[vindex-2d-discontinuous_in_chunk_array-ellipsis-v2]",
-    "test_roundtrip_read_only_zarrs[oindex-2d-across_chunks_indices_array-ellipsis-v2]",
     "test_roundtrip_read_only_zarrs[vindex-2d-ellipsis-across_chunks_indices_array-v2]",
     "test_roundtrip_read_only_zarrs[vindex-2d-across_chunks_indices_array-ellipsis-v2]",
     "test_roundtrip_read_only_zarrs[vindex-2d-ellipsis-contiguous_in_chunk_array-v2]",
@@ -108,6 +98,20 @@ zarr_python_default_codec_pipeline_failures = [
     # in the case of a collapsed dimension
     # "test_roundtrip_read_only_zarrs[vindex-2d-contiguous_in_chunk_array-contiguous_in_chunk_array]",
 ]
+
+# An index array before an ellipsis works with zarr-python 3.5 and later.
+# https://github.com/zarr-developers/zarr-python/pull/4595
+if Version(zarr_version).release < (3, 5):
+    zarr_python_default_codec_pipeline_failures.extend(
+        f"{test}[oindex-2d-{index}-ellipsis-v{version}]"
+        for test in ("test_roundtrip", "test_roundtrip_read_only_zarrs")
+        for index in (
+            "contiguous_in_chunk_array",
+            "discontinuous_in_chunk_array",
+            "across_chunks_indices_array",
+        )
+        for version in (2, 3)
+    )
 
 
 def pytest_collection_modifyitems(

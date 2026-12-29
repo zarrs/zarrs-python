@@ -96,17 +96,44 @@ def test_pipeline_used(
     assert spy_write.call_count == 1
 
 
-@pytest.fixture
-def use_zarrs_direct_io() -> Generator[None]:
-    zarr.config.set({
+@pytest.mark.parametrize("atomic_writes", [False, True])
+def test_atomic_writes(tmp_path: Path, *, atomic_writes: bool) -> None:
+    with zarr.config.set({
+        "codec_pipeline.atomic_writes": atomic_writes,
+        "codec_pipeline.file_handle_cache_size": 1,
+        "codec_pipeline.strict": True,
+    }):
+        # Updating this edge shard has to read back the previous value.
+        z = zarr.create_array(
+            tmp_path, dtype="uint16", shape=(3,), chunks=(2,), shards=(4,)
+        )
+        z[:] = np.array([1, 2, 3], dtype="uint16")
+        np.testing.assert_array_equal(z[:], [1, 2, 3])
+
+        tmp = tmp_path / "c" / "0.tmp"
+        tmp.write_bytes(b"interrupted")
+        if atomic_writes:
+            with pytest.raises(
+                RuntimeError, match=r"temporary key c/0\.tmp already exists"
+            ):
+                z[1] = 9
+            np.testing.assert_array_equal(z[:], [1, 2, 3])
+            assert tmp.read_bytes() == b"interrupted"
+            tmp.unlink()
+
+        z[1] = 9
+        np.testing.assert_array_equal(z[:], [1, 9, 3])
+        assert tmp.exists() is not atomic_writes
+
+
+@pytest.fixture(params=[False, True])
+def use_zarrs_direct_io(request: pytest.FixtureRequest) -> Generator[None]:
+    with zarr.config.set({
         "codec_pipeline.path": "zarrs.ZarrsCodecPipeline",
         "codec_pipeline.direct_io": True,
-    })
-    yield
-    zarr.config.set({
-        "codec_pipeline.path": "zarrs.ZarrsCodecPipeline",
-        "codec_pipeline.direct_io": False,
-    })
+        "codec_pipeline.atomic_writes": request.param,
+    }):
+        yield
 
 
 @pytest.mark.skipif(

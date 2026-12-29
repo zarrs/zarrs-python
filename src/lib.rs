@@ -236,6 +236,7 @@ impl CodecPipelineImpl {
         num_threads=None,
         direct_io=false,
         file_handle_cache_size=0,
+        atomic_writes=false,
     ))]
     #[new]
     fn new(
@@ -247,9 +248,11 @@ impl CodecPipelineImpl {
         num_threads: Option<usize>,
         direct_io: bool,
         file_handle_cache_size: usize,
+        atomic_writes: bool,
     ) -> PyResult<Self> {
         store_config.direct_io(direct_io);
         store_config.file_handle_cache_size(file_handle_cache_size);
+        store_config.atomic_writes(atomic_writes);
         let metadata = serde_json::from_str(array_metadata).map_py_err::<PyTypeError>()?;
         let metadata_v3 = match &metadata {
             ArrayMetadata::V2(v2) => {

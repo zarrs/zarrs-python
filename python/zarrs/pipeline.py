@@ -74,6 +74,7 @@ def get_codec_pipeline_impl(
             file_handle_cache_size=config.get(
                 "codec_pipeline.file_handle_cache_size", 0
             ),
+            atomic_writes=config.get("codec_pipeline.atomic_writes", False),
         )
     except TypeError as e:
         if strict:
