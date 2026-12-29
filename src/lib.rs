@@ -108,7 +108,7 @@ impl CodecPipelineImpl {
 
         let store = self.writable()?;
 
-        if value_decoded.is_fill_value(&self.fill_value) {
+        if !codec_options.store_empty_chunks() && value_decoded.is_fill_value(&self.fill_value) {
             store.erase(&item.key).map_py_err::<PyRuntimeError>()
         } else {
             let value_encoded = codec_chain
