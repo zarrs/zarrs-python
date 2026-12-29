@@ -159,21 +159,28 @@ def test_write_partial_chunks(store: Store) -> None:
     assert np.array_equal(a[0:16, 0:16], data)
 
 
-async def test_delete_empty_chunks(store: Store) -> None:
+@pytest.mark.parametrize("chunk_size", [16, 32])
+@pytest.mark.parametrize("write_empty_chunks", [False, True])
+async def test_write_empty_chunks(
+    store: Store, chunk_size: int, *, write_empty_chunks: bool
+) -> None:
     data = np.ones((16, 16))
-    path = "delete_empty_chunks"
+    path = "write_empty_chunks"
     spath = StorePath(store, path)
     a = await create_async_array(
         spath,
         shape=data.shape,
-        chunks=(32, 32),
+        chunks=(chunk_size, chunk_size),
         dtype=data.dtype,
         fill_value=1,
+        config={"write_empty_chunks": write_empty_chunks},
     )
+    key = f"{path}/c/0/0"
     await _AsyncArrayProxy(a)[:16, :16].set(np.zeros((16, 16)))
+    assert await store.exists(key)
     await _AsyncArrayProxy(a)[:16, :16].set(data)
     assert np.array_equal(await _AsyncArrayProxy(a)[:16, :16].get(), data)
-    assert await store.get(f"{path}/c0/0", prototype=default_buffer_prototype()) is None
+    assert await store.exists(key) is write_empty_chunks
 
 
 # def test_invalid_metadata_endianness(store: Store) -> None:
