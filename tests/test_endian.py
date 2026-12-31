@@ -2,6 +2,7 @@ from typing import Literal
 
 import numpy as np
 import pytest
+import zarr
 from zarr.abc.store import Store
 from zarr.api.asynchronous import create_array as create_async_array
 from zarr.codecs import BytesCodec
@@ -54,3 +55,20 @@ async def test_endian_write(
     await _AsyncArrayProxy(a)[:, :].set(data)
     readback_data = await _AsyncArrayProxy(a)[:, :].get()
     assert np.array_equal(data, readback_data)
+
+
+@pytest.mark.parametrize("dtype", [">u2", "<u2"])
+@pytest.mark.parametrize("zarr_format", [2, 3])
+def test_endian_dtype(store: Store, dtype: str, zarr_format: Literal[2, 3]) -> None:
+    """Arrays with a non-native dtype, e.g. from big-endian v2 stores."""
+    data = np.arange(0, 256, dtype=dtype).reshape((16, 16))
+    a = zarr.create_array(
+        store, shape=data.shape, chunks=(8, 8), dtype=dtype, zarr_format=zarr_format
+    )
+    a[:] = data
+    np.testing.assert_array_equal(a[:], data)
+
+    # a scalar fills whole chunks and parts of chunks
+    a[4:] = data[4:] = 7
+    np.testing.assert_array_equal(a[:], data)
+    np.testing.assert_array_equal(a[2:6, 3], data[2:6, 3])

@@ -50,6 +50,14 @@ def _raise_error_on_non_host_buffer(buf: NDBuffer) -> None:
         raise UnsupportedBufferError()
 
 
+def _as_native_c_array(arr: np.ndarray) -> np.ndarray:
+    """Return `arr`, or a copy if it isn't C contiguous or not in native byte order.
+
+    Unlike `np.ascontiguousarray`, this keeps 0-dimensional arrays 0-dimensional.
+    """
+    return np.asarray(arr, dtype=arr.dtype.newbyteorder("="), order="C")
+
+
 def get_codec_pipeline_impl(
     metadata: ArrayMetadata, store: Store, *, strict: bool
 ) -> CodecPipelineImpl | None:
@@ -184,8 +192,6 @@ class ZarrsCodecPipeline(CodecPipeline):
         out: NDBuffer,  # type: ignore
         drop_axes: tuple[int, ...] = (),  # FIXME: unused
     ) -> None:
-        if not out.dtype.isnative:
-            raise RuntimeError("Non-native byte order not supported")
         try:
             if self.impl is None:
                 raise UnsupportedMetadataError()
@@ -207,12 +213,15 @@ class ZarrsCodecPipeline(CodecPipeline):
             await self.python_impl.read(batch_info, out, drop_axes)
             return None
         else:
-            out: NDArrayLike = out.as_ndarray_like()
+            out_np: NDArrayLike = out.as_ndarray_like()
+            target = _as_native_c_array(out_np)
             await asyncio.to_thread(
                 self.impl.retrieve_chunks_and_apply_index,
                 chunks_desc.chunk_info_with_indices,
-                out,
+                target,
             )
+            if target is not out_np:
+                out_np[...] = target
             return None
 
     async def write(
@@ -244,13 +253,7 @@ class ZarrsCodecPipeline(CodecPipeline):
             await self.python_impl.write(batch_info, value, drop_axes)
             return None
         else:
-            value_np: NDArrayLike | np.ndarray = value.as_ndarray_like()
-            if not value_np.dtype.isnative:
-                value_np = np.ascontiguousarray(
-                    value_np, dtype=value_np.dtype.newbyteorder("=")
-                )
-            elif not value_np.flags.c_contiguous:
-                value_np = np.ascontiguousarray(value_np)
+            value_np = _as_native_c_array(value.as_ndarray_like())
             await asyncio.to_thread(
                 self.impl.store_chunks_with_indices,
                 chunks_desc.chunk_info_with_indices,

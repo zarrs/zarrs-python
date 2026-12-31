@@ -152,9 +152,7 @@ def test_v2_filters_codecs(
 
 
 @pytest.mark.parametrize("numpy_order", ["C", "F"])
-@pytest.mark.parametrize(
-    "zarr_order", ["C", pytest.param("F", marks=pytest.mark.xfail())]
-)
+@pytest.mark.parametrize("zarr_order", ["C", "F"])
 def test_v2_non_contiguous(
     numpy_order: Literal["C", "F"], zarr_order: Literal["C", "F"], tmp_path: Path
 ) -> None:
